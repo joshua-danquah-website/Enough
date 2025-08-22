@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forex Trading Academy</title>
+  <style>
+    /* Auth Modal Styles */
+    .auth-modal-content {
+      min-width: 320px;
+      max-width: 370px;
+      padding: 2.2em 2em 1.2em 2em;
+    }
+    .auth-modal-content h2 {
+      margin-bottom: 0.5em;
+      font-size: 1.3em;
+      text-align: center;
+    }
+    .auth-modal-content input {
+      width: 100%;
+      margin-bottom: 1em;
+      padding: 0.7em;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 1em;
+    }
+    .auth-modal-content button {
+      width: 100%;
+      margin-bottom: 0.8em;
+    }
+    .auth-modal-content .switch-link {
+      text-align: center;
+      font-size: 0.97em;
+      color: var(--primary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      margin-bottom: 0.5em;
+      display: block;
+    }
+    .auth-msg {
+      font-size: 0.96em;
+      min-height: 1.2em;
+      margin-bottom: 0.6em;
+      text-align: center;
+    }
+    @media (max-width: 700px) {
+      .auth-modal-content { min-width: 80vw; }
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgb(0,0,0);
+      background-color: rgba(0,0,0,0.4);
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 80%;
+    }
+    .close {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+    }
+    .close:hover,
+    .close:focus {
+      color: black;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">Forex Trading Academy</div>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#courses">Courses</a></li>
+      <li><a href="#blog">Blog</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li><button id="themeToggle" class="theme-toggle-btn">🌙</button></li>
+      <li id="authArea"></li>
+    </ul>
+    <div class="hamburger" id="hamburger">&#9776;</div>
+  </nav>
+
+  <!-- Auth Modals -->
+  <div class="modal" id="authModal">
+    <div class="modal-content auth-modal-content" id="authModalContent">
+      <!-- JS will inject login/signup forms here -->
+    </div>
+    <span class="close" id="closeAuthModal">&times;</span>
+  </div>
+
+  <script>
+    const authModal = document.getElementById('authModal');
+    const authModalContent = document.getElementById('authModalContent');
+    const closeAuthModal = document.getElementById('closeAuthModal');
+    const authArea = document.getElementById('authArea');
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem('users') || '[]');
+    }
+    function setUsers(users) {
+      localStorage.setItem('users', JSON.stringify(users));
+    }
+    function getSignedInUser() {
+      return JSON.parse(localStorage.getItem('signedInUser') || 'null');
+    }
+    function setSignedInUser(user) {
+      if (user) localStorage.setItem('signedInUser', JSON.stringify(user));
+      else localStorage.removeItem('signedInUser');
+    }
+
+    function updateAuthArea() {
+      const user = getSignedInUser();
+      if (user) {
+        authArea.innerHTML = `
+          <span style="margin-right:0.7em;">👋 ${user.name.split(" ")[0]}</span>
+          <button class="btn" id="signOutBtn" style="padding:0.4em 1em;font-size:0.95em;">Sign Out</button>
+        `;
+        document.getElementById('signOutBtn').onclick = () => {
+          setSignedInUser(null);
+          updateAuthArea();
+        };
+      } else {
+        authArea.innerHTML = `
+          <button class="btn" id="openLoginBtn" style="padding:0.4em 1em;font-size:0.95em;margin-right:0.5em;">Login</button>
+          <button class="btn" id="openSignupBtn" style="padding:0.4em 1em;font-size:0.95em;">Sign Up</button>
+        `;
+        document.getElementById('openLoginBtn').onclick = () => showLoginForm();
+        document.getElementById('openSignupBtn').onclick = () => showSignupForm();
+      }
+    }
+    updateAuthArea();
+
+    function openAuthModal(contentFn) {
+      authModalContent.innerHTML = '';
+      contentFn();
+      authModal.style.display = 'block';
+    }
+    closeAuthModal.onclick = () => authModal.style.display = 'none';
+    window.onclick = function(event) {
+      if (event.target === authModal) authModal.style.display = 'none';
+    }
+
+    function showSignupForm() {
+      openAuthModal(() => {
+        authModalContent.innerHTML = `
+          <h2>Sign Up</h2>
+          <form id="signupForm">
+            <input type="text" id="signupName" placeholder="Full Name" required>
+            <input type="email" id="signupEmail" placeholder="Email" required>
+            <input type="password" id="signupPassword" placeholder="Password" required>
+            <button type="submit" class="btn">Create Account</button>
+            <div class="auth-msg" id="signupMsg"></div>
+          </form>
+          <button class="switch-link" id="toLoginLink">Already have an account? Login</button>
+        `;
+        document.getElementById('toLoginLink').onclick = () => showLoginForm();
+        document.getElementById('signupForm').onsubmit = function(e) {
+          e.preventDefault();
+          const name = document.getElementById('signupName').value.trim();
+          const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+          const password = document.getElementById('signupPassword').value;
+          const msg = document.getElementById('signupMsg');
+          if (!name || !email || !password) {
+            msg.innerText = "Please fill all fields.";
+            msg.style.color = "red";
+            return;
+          }
+          let users = getUsers();
+          if (users.some(u => u.email === email)) {
+            msg.innerText = "Email already registered.";
+            msg.style.color = "red";
+            return;
+          }
+          users.push({ name, email, password });
+          setUsers(users);
+          msg.innerText = "Signup successful! You can now log in.";
+          msg.style.color = "green";
+          setTimeout(() => showLoginForm(), 1000);
+        };
+      });
+    }
+
+    function showLoginForm() {
+      openAuthModal(() => {
+        authModalContent.innerHTML = `
+          <h2>Login</h2>
+          <form id="loginForm">
+            <input type="email" id="loginEmail" placeholder="Email" required>
+            <input type="password" id="loginPassword" placeholder="Password" required>
+            <button type="submit" class="btn">Login</button>
+            <div class="auth-msg" id="loginMsg"></div>
+          </form>
+          <button class="switch-link" id="toSignupLink">No account? Sign Up</button>
+        `;
+        document.getElementById('toSignupLink').onclick = () => showSignupForm();
+        document.getElementById('loginForm').onsubmit = function(e) {
+          e.preventDefault();
+          const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+          const password = document.getElementById('loginPassword').value;
+          const msg = document.getElementById('loginMsg');
+          let users = getUsers();
+          let user = users.find(u => u.email === email && u.password === password);
+          if (!user) {
+            msg.innerText = "Invalid email or password.";
+            msg.style.color = "red";
+            return;
+          }
+          setSignedInUser(user);
+          msg.innerText = "Login successful!";
+          msg.style.color = "green";
+          setTimeout(() => {
+            authModal.style.display = 'none';
+            updateAuthArea();
+          }, 700);
+        };
+      });
+    }
+
+    authModal.style.display = 'none';
+  </script>
+</body>
+</html>
